@@ -60,6 +60,19 @@ async function queryMonitorBounds(scale: number) {
  * back to its remembered position and size. A configurable delay prevents
  * accidental re-collapse when the cursor briefly leaves the panel.
  */
+// While a native color picker (a separate OS window) is open, the cursor is
+// legitimately outside the panel. SpaceCard calls holdDockOpen() when the
+// picker is opened; the hold ends once the cursor has gone outside and then
+// returned to the panel, or after a safety timeout.
+const DOCK_HOLD_MAX_MS = 5 * 60 * 1000;
+let dockHoldSince: number | null = null;
+let dockHoldSawOutside = false;
+
+export function holdDockOpen() {
+  dockHoldSince = Date.now();
+  dockHoldSawOutside = false;
+}
+
 export function useDockMode(
   dockMode: boolean,
   dockEdge: Edge,
@@ -269,7 +282,18 @@ export function useDockMode(
     const poll = async () => {
       if (!active) return;
       try {
-        const { inside } = await invoke<CursorWindowState>("get_cursor_window_state");
+        const state = await invoke<CursorWindowState>("get_cursor_window_state");
+        let inside = state.inside;
+        if (dockHoldSince !== null) {
+          if (Date.now() - dockHoldSince > DOCK_HOLD_MAX_MS) {
+            dockHoldSince = null;
+          } else if (!inside) {
+            dockHoldSawOutside = true;
+            inside = true; // treat the color picker as part of the panel
+          } else if (dockHoldSawOutside) {
+            dockHoldSince = null; // cursor came back; picker interaction is over
+          }
+        }
 
         setIsDockExpanded((prevExpanded) => {
           if (!prevExpanded && inside && !isResizingRef.current) {

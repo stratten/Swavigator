@@ -100,6 +100,8 @@ const MonitorIcon = () => (
   </svg>
 );
 
+import { holdDockOpen } from "./FloatingPanel/hooks/useDockMode";
+
 const DEFAULT_SPACE_NAME_COLOR = "#3b82f6";
 
 function normalizeColorInput(color?: string | null) {
@@ -320,6 +322,8 @@ function SpaceCardComponent({ space, activeSpaceId, viewMode, appIcons, spaceNam
         data-space-edit-control="true"
         value={colorInputValue}
         onChange={(e) => handleSpaceNameColorChange(e.target.value)}
+        onMouseDown={holdDockOpen}
+        onClick={holdDockOpen}
         onBlur={handleEditControlBlur}
         title="Space name color"
         className="flex-shrink-0 cursor-pointer"
